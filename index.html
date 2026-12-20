@@ -67,6 +67,35 @@ h2 .u{border-bottom:6px solid #FFD400}
 .case{background:#101014;border:1px solid #26262c;border-radius:16px;overflow:hidden}
 .case img{width:100%;height:200px;object-fit:cover;display:block}
 .case div{padding:20px 22px}
+/* Case lightbox: click photo to enlarge */
+.case-photo{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;position:relative;overflow:hidden;font:inherit}
+.case-photo img{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.case-photo:hover img,.case-photo:focus-visible img{transform:scale(1.05)}
+.case-photo:focus-visible{outline:3px solid #FFD400;outline-offset:-3px}
+.case-photo::after{content:"放大";position:absolute;right:12px;bottom:12px;background:rgba(0,0,0,.72);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;opacity:0;transition:opacity .25s}
+.case-photo:hover::after,.case-photo:focus-visible::after{opacity:1}
+@media(hover:none){.case-photo::after{opacity:.92}}
+.lightbox{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.93);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity .3s ease,visibility .3s}
+.lightbox.open{opacity:1;visibility:visible}
+.lightbox figure{max-width:min(1100px,92vw);max-height:92vh;display:flex;flex-direction:column;align-items:center;gap:14px}
+.lightbox img{max-width:100%;max-height:calc(92vh - 74px);object-fit:contain;border-radius:12px;box-shadow:0 24px 80px rgba(0,0,0,.7);transform:scale(.92);transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s ease;touch-action:pan-y}
+.lightbox.open img{transform:scale(1)}
+.lightbox img.slide-next{animation:lbNext .32s ease}
+.lightbox img.slide-prev{animation:lbPrev .32s ease}
+@keyframes lbNext{from{opacity:.25;transform:translateX(36px) scale(.985)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes lbPrev{from{opacity:.25;transform:translateX(-36px) scale(.985)}to{opacity:1;transform:translateX(0) scale(1)}}
+.lightbox figcaption{color:#f2f2f2;font-size:16px;text-align:center;line-height:1.5}
+.lightbox figcaption b{color:#FFD400}
+.lightbox .lb-count{color:#aaa;font-size:13px;margin-left:10px}
+.lb-btn{position:absolute;z-index:2;width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,24,.82);color:#fff;font-size:26px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,border-color .2s}
+.lb-btn:hover,.lb-btn:focus-visible{background:#FFD400;color:#000;border-color:#FFD400;outline:none}
+.lb-close{top:18px;right:18px;font-size:30px}
+.lb-prev{left:18px;top:50%;transform:translateY(-50%)}
+.lb-next{right:18px;top:50%;transform:translateY(-50%)}
+body.lb-lock{overflow:hidden}
+@media(max-width:640px){.lb-btn{width:46px;height:46px}.lb-prev{left:8px}.lb-next{right:8px}.lb-close{top:10px;right:10px}.lightbox figure{max-width:96vw}.lightbox figcaption{padding:0 12px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){.case-photo img,.lightbox,.lightbox img{transition:none!important;animation:none!important}.case-photo:hover img{transform:none}}
+
 .badge{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;margin-bottom:10px}
 .badge.real{background:#FFD400;color:#000}
 .badge.demo{background:#333;color:#fff}
@@ -155,10 +184,10 @@ h1 .u::after{transform-origin:left center;animation:drawLine .9s cubic-bezier(.7
 <h2><span class="u">案例</span></h2>
 <p class="sub">真實案例同示範分開標示，唔用未核實數字。</p>
 <div class="cases">
-<div class="case"><img src="images/case-booth.jpg" alt="活動展位視覺案例"><div><span class="badge real">真實案例</span><h3>活動展位視覺</h3><p>展位主視覺同現場物料，統一品牌呈現。</p></div></div>
-<div class="case"><img src="images/case-branding.jpg" alt="品牌視覺案例"><div><span class="badge real">真實案例</span><h3>品牌視覺系統</h3><p>標誌同延伸應用，令機構形象一眼認得出。</p></div></div>
-<div class="case"><img src="images/case-social.jpg" alt="社交內容示範"><div><span class="badge demo">示範</span><h3>社交內容版式</h3><p>示範版式，展示短片封面同帖文嘅統一做法。</p></div></div>
-<div class="case"><img src="images/case-wisebase.jpg" alt="機構活動視覺案例"><div><span class="badge real">真實案例</span><h3>機構活動視覺</h3><p>活動主視覺、背景板同邀請物料一整套。</p></div></div>
+<div class="case"><button type="button" class="case-photo" aria-label="放大活動展位視覺案例"><img src="images/case-booth.jpg" alt="活動展位視覺案例"></button><div><span class="badge real">真實案例</span><h3>活動展位視覺</h3><p>展位主視覺同現場物料，統一品牌呈現。</p></div></div>
+<div class="case"><button type="button" class="case-photo" aria-label="放大品牌視覺案例"><img src="images/case-branding.jpg" alt="品牌視覺案例"></button><div><span class="badge real">真實案例</span><h3>品牌視覺系統</h3><p>標誌同延伸應用，令機構形象一眼認得出。</p></div></div>
+<div class="case"><button type="button" class="case-photo" aria-label="放大社交內容示範"><img src="images/case-social.jpg" alt="社交內容示範"></button><div><span class="badge demo">示範</span><h3>社交內容版式</h3><p>示範版式，展示短片封面同帖文嘅統一做法。</p></div></div>
+<div class="case"><button type="button" class="case-photo" aria-label="放大機構活動視覺案例"><img src="images/case-wisebase.jpg" alt="機構活動視覺案例"></button><div><span class="badge real">真實案例</span><h3>機構活動視覺</h3><p>活動主視覺、背景板同邀請物料一整套。</p></div></div>
 </div>
 </div></section>
 
@@ -182,6 +211,13 @@ h1 .u::after{transform-origin:left center;animation:drawLine .9s cubic-bezier(.7
 WhatsApp：<a href="https://wa.me/85251905852">+852 5190 5852</a>　電郵：<a href="mailto:palettefc@gmail.com">palettefc@gmail.com</a><br>
 <a href="https://www.facebook.com/palettehkofficial">Facebook</a> · <a href="https://www.instagram.com/paletteconcept">Instagram @paletteconcept</a></p>
 </div></footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="案例相片放大" aria-hidden="true">
+<button type="button" class="lb-btn lb-close" aria-label="關閉">&times;</button>
+<button type="button" class="lb-btn lb-prev" aria-label="上一張">&#8249;</button>
+<figure><img id="lb-img" src="" alt=""><figcaption id="lb-caption"></figcaption></figure>
+<button type="button" class="lb-btn lb-next" aria-label="下一張">&#8250;</button>
+</div>
 <a class="wa-float" href="https://wa.me/85251905852?text=%E4%BD%A0%E5%A5%BD%EF%BC%8C%E6%88%91%E6%83%B3%E6%9F%A5%E8%A9%A2">WhatsApp 查詢</a>
 <script>
 (function(){
@@ -273,6 +309,60 @@ cards.forEach(function(c,i){c.classList.add('reveal');c.style.transitionDelay=((
 if(reduce||!('IntersectionObserver' in window)){cards.forEach(function(c){c.classList.add('in');});return;}
 var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}});},{threshold:.18});
 cards.forEach(function(c){io.observe(c);});
+})();
+
+/* --- Case lightbox --- */
+(function(){
+var photos=[].slice.call(document.querySelectorAll('.case-photo'));
+var lb=document.getElementById('lightbox');
+if(!photos.length||!lb)return;
+var img=document.getElementById('lb-img'),cap=document.getElementById('lb-caption');
+var btnClose=lb.querySelector('.lb-close'),btnPrev=lb.querySelector('.lb-prev'),btnNext=lb.querySelector('.lb-next');
+var idx=0,lastFocus=null,touchX=null,touchY=null;
+function captionFor(btn){
+  var card=btn.closest('.case'),badge=card?card.querySelector('.badge'):null,
+      title=card?card.querySelector('h3'):null,desc=card?card.querySelector('p'):null;
+  var parts=[];
+  if(badge)parts.push('<b>'+badge.textContent+'</b>');
+  if(title)parts.push(title.textContent);
+  if(desc)parts.push(desc.textContent);
+  return parts.join(' · ')+'<span class="lb-count">'+(idx+1)+' / '+photos.length+'</span>';
+}
+function show(i,dir){
+  idx=(i+photos.length)%photos.length;
+  var src=photos[idx].querySelector('img');
+  img.src=src.currentSrc||src.src; img.alt=src.alt;
+  cap.innerHTML=captionFor(photos[idx]);
+  img.classList.remove('slide-next','slide-prev');
+  if(dir){void img.offsetWidth;img.classList.add(dir>0?'slide-next':'slide-prev');}
+  [idx-1,idx+1].forEach(function(j){var n=photos[(j+photos.length)%photos.length].querySelector('img');var pre=new Image();pre.src=n.currentSrc||n.src;});
+}
+function open(i){lastFocus=document.activeElement;show(i,0);lb.classList.add('open');lb.setAttribute('aria-hidden','false');document.body.classList.add('lb-lock');btnClose.focus();}
+function close(){lb.classList.remove('open');lb.setAttribute('aria-hidden','true');document.body.classList.remove('lb-lock');if(lastFocus&&lastFocus.focus)lastFocus.focus();}
+photos.forEach(function(btn,i){btn.addEventListener('click',function(){open(i);});});
+btnClose.addEventListener('click',close);
+btnPrev.addEventListener('click',function(){show(idx-1,-1);});
+btnNext.addEventListener('click',function(){show(idx+1,1);});
+lb.addEventListener('click',function(e){if(e.target===lb||e.target.tagName==='FIGURE')close();});
+document.addEventListener('keydown',function(e){
+  if(!lb.classList.contains('open'))return;
+  if(e.key==='Escape')close();
+  else if(e.key==='ArrowLeft')show(idx-1,-1);
+  else if(e.key==='ArrowRight')show(idx+1,1);
+  else if(e.key==='Tab'){
+    var btns=[btnClose,btnPrev,btnNext],cur=btns.indexOf(document.activeElement);
+    e.preventDefault();
+    var next=e.shiftKey?(cur<=0?btns.length-1:cur-1):(cur===btns.length-1?0:cur+1);
+    btns[next].focus();
+  }
+});
+lb.addEventListener('touchstart',function(e){touchX=e.changedTouches[0].clientX;touchY=e.changedTouches[0].clientY;},{passive:true});
+lb.addEventListener('touchend',function(e){
+  if(touchX===null)return;
+  var dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;
+  touchX=touchY=null;
+  if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.4)show(idx+(dx<0?1:-1),dx<0?1:-1);
+},{passive:true});
 })();
 </script>
 </body>
