@@ -77,10 +77,16 @@ details p{color:#d8d8d8;margin-top:12px}
 footer{border-top:1px solid #222;padding:44px 0 110px;color:#bdbdbd;font-size:15px}
 footer img{height:48px;margin-bottom:16px}
 .wa-float{position:fixed;right:18px;bottom:18px;background:#25D366;color:#fff;font-weight:900;padding:15px 24px;border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.55);z-index:60;font-size:16px}
-/* Dynamic hero: real flowing silk ribbon on canvas */
-.hero-img canvas{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 14%);mask-image:linear-gradient(to right,transparent 0,#000 14%)}
-.hero-img img{transition:opacity 1.2s ease}
-.hero-img.ribbon-live img{opacity:0}
+/* Dynamic hero: marble statue + rainbow ribbon wrapping around it (back canvas / statue / front canvas) */
+.hero-img canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 10%);mask-image:linear-gradient(to right,transparent 0,#000 10%)}
+#ribbon-back{z-index:1}
+#ribbon-front{z-index:3}
+.hero-img .hero-fallback{z-index:0;transition:opacity 1.2s ease}
+.hero-img.ribbon-live .hero-fallback{opacity:0}
+.statue-stack{position:absolute;inset:0;z-index:2;transform:translate3d(calc(var(--mx,0)*10px),calc(var(--my,0)*7px),0)}
+.statue-stack img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block;opacity:0;transition:opacity 1.6s ease;animation:statueBreath 9s ease-in-out infinite alternate;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 16%),linear-gradient(to top,transparent 0,#000 20%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent 0,#000 16%),linear-gradient(to top,transparent 0,#000 20%);mask-composite:intersect}
+.statue-stack img.on{opacity:1}
+@keyframes statueBreath{from{transform:scale(1.015) translateY(0)}to{transform:scale(1.05) translateY(-8px)}}
 .kicker{animation:riseIn .8s cubic-bezier(.2,.8,.2,1) both}
 h1{animation:riseIn .9s cubic-bezier(.2,.8,.2,1) .12s both}
 .hero p{animation:riseIn .9s cubic-bezier(.2,.8,.2,1) .32s both}
@@ -90,7 +96,7 @@ h1 .u::after{transform-origin:left center;animation:drawLine .9s cubic-bezier(.7
 @keyframes drawLine{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .reveal{opacity:0;transform:translateY(34px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
 .reveal.in{opacity:1;transform:translateY(0)}
-@media(prefers-reduced-motion:reduce){.hero-img canvas{display:none}.hero-img img{opacity:1!important}.kicker,h1,h1 .u::after,.hero p,.hero .cta{animation:none!important;transition:none!important;transform:none!important}.reveal{opacity:1;transform:none;transition:none}}
+@media(prefers-reduced-motion:reduce){.hero-img canvas{display:none}.hero-img .hero-fallback{opacity:0!important}.statue-stack{transform:none}.statue-stack img{animation:none!important;transition:none!important}.kicker,h1,h1 .u::after,.hero p,.hero .cta{animation:none!important;transition:none!important;transform:none!important}.reveal{opacity:1;transform:none;transition:none}}
 @media(max-width:980px){.wrap{padding:0 24px}.navlinks{display:none}nav img{height:64px}.hero-grid{grid-template-columns:1fr;min-height:0}.hero-img{margin:24px -24px 0;height:420px}.hero-cards{grid-template-columns:1fr;gap:18px}h1{white-space:normal}h1 .u::after{width:100%}.hero-cards .card h3{white-space:normal}}
 </style>
 </head>
@@ -112,7 +118,7 @@ h1 .u::after{transform-origin:left center;animation:drawLine .9s cubic-bezier(.7
 <a class="btn-ghost" href="#free">領取免費日曆</a>
 </div>
 </div>
-<div class="hero-img"><img src="images/hero.jpg" alt="虹彩絲帶"><canvas id="ribbon" aria-hidden="true"></canvas></div>
+<div class="hero-img"><img class="hero-fallback" src="images/hero.jpg" alt="虹彩絲帶"><canvas id="ribbon-back" aria-hidden="true"></canvas><div class="statue-stack" aria-hidden="true"><img class="on" src="images/statue-1.jpg" alt=""><img src="images/statue-2.jpg" alt=""><img src="images/statue-3.jpg" alt=""></div><canvas id="ribbon-front" aria-hidden="true"></canvas></div>
 </div>
 <div class="hero-cards">
 <div class="card"><h3>活動視覺快閃包</h3><p>主視覺 · 背景板 · 邀請卡 · 社交圖<br>資料未齊，唔起計</p></div>
@@ -181,14 +187,17 @@ WhatsApp：<a href="https://wa.me/85251905852">+852 5190 5852</a>　電郵：<a 
 <script>
 (function(){
 var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-/* --- Flowing iridescent silk ribbon (canvas, parametric twisting surface) --- */
+/* --- Rainbow ribbon wrapping & rotating around the marble statue ---
+   Two canvases sandwich the statue: segments on the far side of the orbit
+   draw behind it, segments on the near side draw in front of its chest. */
 (function(){
-var box=document.querySelector('.hero-img'),cv=document.getElementById('ribbon');
-if(!box||!cv||reduce||!cv.getContext)return;
-var ctx=cv.getContext('2d');if(!ctx)return;
+var box=document.querySelector('.hero-img');
+var cvB=document.getElementById('ribbon-back'),cvF=document.getElementById('ribbon-front');
+if(!box||!cvB||!cvF||reduce||!cvB.getContext)return;
+var ctxB=cvB.getContext('2d'),ctxF=cvF.getContext('2d');if(!ctxB||!ctxF)return;
 var W=0,H=0,dpr=1,running=true,visible=true,t0=performance.now();
 var mx=0,my=0,tmx=0,tmy=0;
-function resize(){var r=box.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2);W=Math.max(2,Math.round(r.width));H=Math.max(2,Math.round(r.height));cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}
+function resize(){var r=box.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2);W=Math.max(2,Math.round(r.width));H=Math.max(2,Math.round(r.height));[cvB,cvF].forEach(function(cv){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);});ctxB.setTransform(dpr,0,0,dpr,0,0);ctxF.setTransform(dpr,0,0,dpr,0,0);}
 resize();window.addEventListener('resize',resize);
 var hero=document.querySelector('.hero');
 if(hero&&window.matchMedia('(hover:hover) and (pointer:fine)').matches){
@@ -197,70 +206,76 @@ hero.addEventListener('mouseleave',function(){tmx=0;tmy=0;});
 }
 if('IntersectionObserver' in window){new IntersectionObserver(function(es){visible=es[0].isIntersecting;}).observe(box);}
 document.addEventListener('visibilitychange',function(){running=!document.hidden;});
-/* iridescent stops: violet -> magenta -> amber -> teal -> violet */
-var stops=[[124,58,237],[217,70,180],[245,158,11],[20,184,166],[124,58,237]];
+/* statue expressions: crossfade every 4s */
+var statues=box.querySelectorAll('.statue-stack img'),si=0;
+if(statues.length>1){setInterval(function(){if(document.hidden||!visible)return;statues[si].classList.remove('on');si=(si+1)%statues.length;statues[si].classList.add('on');},4000);}
+/* rainbow stops (reference: cyan -> green -> yellow -> orange -> magenta -> violet) */
+var stops=[[0,174,239],[0,196,140],[255,210,0],[255,122,0],[236,0,140],[124,58,237],[0,174,239]];
 function colAt(u,light,alpha){
-var x=((u%1)+1)%1*(stops.length-1),i=Math.floor(x),f=x-i;
+var x=(((u%1)+1)%1)*(stops.length-1),i=Math.floor(x),f=x-i;
 var a=stops[i],b=stops[Math.min(i+1,stops.length-1)];
-var r=a[0]+(b[0]-a[0])*f,g=a[1]+(b[1]-a[1])*f,bl=a[2]+(b[2]-a[2])*f;
-r=Math.min(255,r*light+40*light);g=Math.min(255,g*light+34*light);bl=Math.min(255,bl*light+30*light);
+var r=Math.min(255,(a[0]+(b[0]-a[0])*f)*light+26*light);
+var g=Math.min(255,(a[1]+(b[1]-a[1])*f)*light+24*light);
+var bl=Math.min(255,(a[2]+(b[2]-a[2])*f)*light+22*light);
 return 'rgba('+(r|0)+','+(g|0)+','+(bl|0)+','+alpha+')';
 }
-/* sparse gold dust */
-var dust=[];for(var d=0;d<70;d++)dust.push({x:Math.random(),y:Math.random(),r:.6+Math.random()*1.7,p:Math.random()*6.28,s:.2+Math.random()*.6});
-var SEG=150;
+var dust=[];for(var d=0;d<60;d++)dust.push({x:Math.random(),y:Math.random(),r:.6+Math.random()*1.6,p:Math.random()*6.28,s:.2+Math.random()*.6});
+var SEG=180;
+function ribbonPoints(t,cfg){
+var pts=[];
+for(var i=0;i<=SEG;i++){
+var u=i/SEG;
+var a=u*Math.PI*2+cfg.phase+t*cfg.speed;          /* orbit angle, rotating */
+var ca=Math.cos(a),sa=Math.sin(a);
+var wob=Math.sin(u*Math.PI*4-t*1.7+cfg.phase)*H*.018;   /* flowing wave */
+var cx=W*.52+mx*16, cy=H*cfg.cy+my*10;
+var x=cx+ca*W*cfg.rx;
+var y=cy+sa*H*cfg.ry-ca*H*.15+wob;                /* tilted orbit: high right, low left */
+var z=sa;                                          /* >0 near side (front), <0 far side */
+var twist=u*Math.PI*4-t*1.3+cfg.phase;
+var half=H*cfg.half*(0.72+0.28*Math.sin(twist));   /* band narrows as it twists */
+var persp=1+z*.13;                                 /* nearer = slightly larger */
+var dx=ca*half*persp, dy=(sa*.55-.42)*half*persp; /* width dir: radial + diagonal */
+pts.push({x1:x-dx,y1:y-dy,x2:x+dx,y2:y+dy,z:z,u:u,
+shade:.62+.5*Math.abs(Math.cos(twist))+(z>0?.12:0),edge:Math.abs(Math.sin(twist))});
+}
+return pts;
+}
+function drawRibbon(t,cfg){
+var pts=ribbonPoints(t,cfg);
+for(var i=0;i<SEG;i++){var a=pts[i],b=pts[i+1];
+var front=((a.z+b.z)/2)>0;
+var ctx=front?ctxF:ctxB;
+var g=ctx.createLinearGradient(a.x1,a.y1,a.x2,a.y2);
+g.addColorStop(0,colAt(a.u+t*.045,a.shade*.62,cfg.alpha*.92));
+g.addColorStop(.5,colAt(a.u+.07+t*.045,a.shade*1.22,cfg.alpha));
+g.addColorStop(1,colAt(a.u+.14+t*.045,a.shade*.66,cfg.alpha*.92));
+ctx.fillStyle=g;ctx.beginPath();
+ctx.moveTo(a.x1,a.y1);ctx.lineTo(b.x1,b.y1);ctx.lineTo(b.x2,b.y2);ctx.lineTo(a.x2,a.y2);ctx.closePath();ctx.fill();
+}
+/* gold edge light */
+[0,1].forEach(function(side){
+for(var i=0;i<SEG;i++){var a=pts[i],b=pts[i+1];
+var ctx=((a.z+b.z)/2)>0?ctxF:ctxB;
+ctx.strokeStyle='rgba(255,205,90,'+(.34*(.25+.75*a.edge)*cfg.alpha)+')';ctx.lineWidth=1.4;ctx.lineCap='round';
+ctx.beginPath();ctx.moveTo(side?a.x2:a.x1,side?a.y2:a.y1);ctx.lineTo(side?b.x2:b.x1,side?b.y2:b.y1);ctx.stroke();
+}});
+}
 function frame(now){
 requestAnimationFrame(frame);
 if(!running||!visible)return;
 var t=(now-t0)/1000;
 mx+=(tmx-mx)*.04;my+=(tmy-my)*.04;
-ctx.clearRect(0,0,W,H);
-ctx.globalCompositeOperation='lighter';
-/* gold dust */
+box.style.setProperty('--mx',mx.toFixed(3));box.style.setProperty('--my',my.toFixed(3));
+ctxB.clearRect(0,0,W,H);ctxF.clearRect(0,0,W,H);
+ctxB.globalCompositeOperation='lighter';
 for(var d=0;d<dust.length;d++){var p=dust[d];var tw=.25+.75*Math.abs(Math.sin(t*p.s+p.p));
-ctx.fillStyle='rgba(255,205,90,'+(.35*tw)+')';ctx.beginPath();
-ctx.arc(p.x*W+Math.sin(t*.3+p.p)*8,p.y*H+Math.cos(t*.22+p.p)*6,p.r,0,6.283);ctx.fill();}
-/* ribbon surface: centre curve waves in 3D, width vector twists along length */
-var pts=[];
-for(var i=0;i<=SEG;i++){
-var u=i/SEG;                       /* 0..1 along ribbon */
-var ang=u*Math.PI*1.55-.35;        /* sweep across the panel, curling */
-var rad=Math.min(W,H)*(.34+.30*u);
-var cx=W*.58+Math.cos(ang)*rad*1.25+mx*26*Math.sin(u*3.14);
-var cy=H*.52+Math.sin(ang)*rad*.92+Math.sin(u*7-t*1.6)*H*.045+my*20*Math.sin(u*3.14);
-var cz=Math.sin(u*5.2-t*1.35)*.55+Math.sin(ang*1.4+t*.5)*.35;   /* depth */
-var twist=u*Math.PI*3.4-t*1.15;    /* ribbon twists as it flows */
-var half=Math.min(W,H)*.135*(0.55+0.45*Math.sin(Math.min(1,u*1.15)*Math.PI)); /* taper ends */
-var wx=Math.cos(twist)*half, wy=Math.sin(twist)*half*.92, wz=Math.sin(twist)*.8;
-var persp=1/(1+cz*.16);
-pts.push({
-x1:cx-wx*persp,y1:cy-wy*persp,z1:cz-wz,
-x2:cx+wx*persp,y2:cy+wy*persp,z2:cz+wz,
-u:u,shade:.45+.75*Math.abs(Math.cos(twist)),edge:Math.abs(Math.sin(twist))
-});
-}
-/* draw quads back-to-front by depth */
-var order=[];for(var i=0;i<SEG;i++)order.push(i);
-order.sort(function(a,b){return ((pts[a].z1+pts[a].z2)-(pts[b].z1+pts[b].z2));});
-for(var k=0;k<order.length;k++){var i=order[k],a=pts[i],b=pts[i+1];
-var light=(a.shade+b.shade)/2;
-var g=ctx.createLinearGradient(a.x1,a.y1,a.x2,a.y2);
-g.addColorStop(0,colAt(a.u+t*.03,light*.55,.62));
-g.addColorStop(.5,colAt(a.u+.12+t*.03,light*1.25,.88));
-g.addColorStop(1,colAt(a.u+.24+t*.03,light*.6,.62));
-ctx.fillStyle=g;ctx.beginPath();
-ctx.moveTo(a.x1,a.y1);ctx.lineTo(b.x1,b.y1);ctx.lineTo(b.x2,b.y2);ctx.lineTo(a.x2,a.y2);ctx.closePath();ctx.fill();
-}
-/* gold edge light along both long edges */
-ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
-[0,1].forEach(function(side){
-for(var i=0;i<SEG;i++){var a=pts[i],b=pts[i+1];
-var ax=side?a.x2:a.x1,ay=side?a.y2:a.y1,bx=side?b.x2:b.x1,by=side?b.y2:b.y1;
-var glow=.18+.82*Math.pow(a.edge,2);
-ctx.strokeStyle='rgba(255,196,64,'+(.55*glow)+')';ctx.lineWidth=1.6;
-ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
-}});
-ctx.globalCompositeOperation='source-over';
+ctxB.fillStyle='rgba(255,205,90,'+(.32*tw)+')';ctxB.beginPath();
+ctxB.arc(p.x*W+Math.sin(t*.3+p.p)*8,p.y*H+Math.cos(t*.22+p.p)*6,p.r,0,6.283);ctxB.fill();}
+ctxB.globalCompositeOperation='source-over';
+/* thin companion ribbon first, then the wide main ribbon */
+drawRibbon(t,{phase:2.4,speed:.34,rx:.60,ry:.335,cy:.415,half:.038,alpha:.75});
+drawRibbon(t,{phase:0,speed:.30,rx:.64,ry:.30,cy:.47,half:.088,alpha:.96});
 if(!box.classList.contains('ribbon-live'))box.classList.add('ribbon-live');
 }
 requestAnimationFrame(frame);
